@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>智能合约题库刷题</title>
+<style>
+:root {
+  --bg: #f0f2f5; --card: #fff; --fg: #1a1a1a; --muted: #888;
+  --border: #e0e0e0; --blue: #3b82f6; --green: #22c55e; --red: #ef4444;
+  --orange: #f97316; --radius: 12px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; }
+.container { max-width: 720px; margin: 0 auto; padding: 12px; }
+
+/* Header */
+.header { background: var(--card); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+.header h1 { font-size: 1rem; }
+.badge { padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+.badge-blue { background: #dbeafe; color: #1d4ed8; }
+.badge-green { background: #dcfce7; color: #15803d; }
+.badge-red { background: #fee2e2; color: #b91c1c; }
+.badge-orange { background: #ffedd5; color: #c2410c; }
+
+/* Progress */
+.progress-bar { display: flex; gap: 3px; padding: 8px 0; flex-wrap: wrap; }
+.progress-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+.progress-dot.correct { background: var(--green); }
+.progress-dot.wrong { background: var(--red); }
+.progress-dot.current { background: var(--blue); transform: scale(1.6); }
+
+/* Card */
+.card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.card .q-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.card .q-num { font-weight: 700; font-size: 1rem; }
+.card .q-type { padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; }
+.card .q-text { font-size: 1.05rem; line-height: 1.7; margin-bottom: 16px; }
+
+/* Options */
+.option { display: block; width: 100%; padding: 14px 16px; margin-bottom: 8px; border: 2px solid var(--border); border-radius: 10px; text-align: left; font-size: 0.95rem; cursor: pointer; background: var(--card); transition: all .15s; -webkit-tap-highlight-color: transparent; }
+.option:active { transform: scale(0.98); }
+.option:hover { border-color: var(--blue); }
+.option.selected { border-color: var(--blue); background: #eff6ff; }
+.option.correct { border-color: var(--green); background: #dcfce7; color: #15803d; font-weight: 600; }
+.option.wrong { border-color: var(--red); background: #fee2e2; color: #b91c1c; }
+.option.disabled { pointer-events: none; }
+
+/* Fill input */
+.fill-input { width: 100%; padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--card); outline: none; }
+.fill-input:focus { border-color: var(--blue); }
+.fill-input.correct { border-color: var(--green); background: #dcfce7; }
+.fill-input.wrong { border-color: var(--red); background: #fee2e2; }
+
+/* Answer feedback */
+.feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 0.9rem; line-height: 1.6; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #dcfce7; color: #15803d; }
+.feedback.wrong { background: #fee2e2; color: #b91c1c; }
+
+/* Buttons */
+.btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.btn { padding: 12px 20px; border-radius: 10px; border: none; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all .15s; -webkit-tap-highlight-color: transparent; flex: 1; min-width: 80px; text-align: center; }
+.btn:active { transform: scale(0.96); }
+.btn-blue { background: var(--blue); color: #fff; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--fg); }
+.btn-green { background: var(--green); color: #fff; }
+
+/* Score */
+.score-card { text-align: center; padding: 30px 20px; }
+.score-card .big { font-size: 3rem; font-weight: 800; margin: 10px 0; }
+.score-card .detail { color: var(--muted); font-size: 0.85rem; }
+
+/* Filter tabs */
+.filter-tabs { display: flex; gap: 0; margin: 10px 0; background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.filter-tab { flex: 1; padding: 10px; text-align: center; font-size: 0.8rem; border: none; background: transparent; color: var(--muted); cursor: pointer; font-weight: 500; }
+.filter-tab.active { background: var(--blue); color: #fff; }
+
+/* Hint */
+.hint { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+@media (max-width: 400px) {
+  .card { padding: 14px; }
+  .card .q-text { font-size: 0.95rem; }
+  .option { padding: 12px 14px; font-size: 0.88rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📝 智能合约题库刷题</h1>
+  <span class="badge badge-blue" id="counter">1/55</span>
+</div>
+
+<div class="container">
+  <!-- Progress dots -->
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- Filter -->
+  <div class="filter-tabs">
+    <button class="filter-tab active" onclick="setFilter('all')">全部 (55)</button>
+    <button class="filter-tab" onclick="setFilter('wrong')">错题 (<span id="wrongCount">0</span>)</button>
+    <button class="filter-tab" onclick="setFilter('single')">单选 (31)</button>
+    <button class="filter-tab" onclick="setFilter('truefalse')">判断 (10)</button>
+    <button class="filter-tab" onclick="setFilter('fill')">填空 (14)</button>
+  </div>
+
+  <!-- Question card -->
+  <div class="card" id="questionCard"></div>
+
+  <!-- Score card -->
+  <div class="card score-card" id="scoreCard" style="display:none;"></div>
+</div>
+
+<script>
+// ============================================================
+// Question Data (embedded from parse_questions.py)
+// ============================================================
+const ALL_QUESTIONS = [
+{"id":1,"type":"fill","question":"Truffle 测试脚本中，使用 填空1 引入目标智能合约。","options":[],"answer":"artifacts.require"},
+{"id":2,"type":"single","question":"以下不属于 Solidity 函数可见性修饰符的是？","options":[{"label":"A","text":"private"},{"label":"B","text":"external"},{"label":"C","text":"static"},{"label":"D","text":"internal"}],"answer":"C"},
+{"id":3,"type":"single","question":"keccak256() 加密函数返回的哈希值字节长度为？","options":[{"label":"A","text":"20"},{"label":"B","text":"64"},{"label":"C","text":"32"},{"label":"D","text":"128"}],"answer":"C"},
+{"id":4,"type":"single","question":"Solidity 中用于捕获外部合约调用异常的语法结构是？","options":[{"label":"A","text":"try/catch"},{"label":"B","text":"if-else"},{"label":"C","text":"while"},{"label":"D","text":"for"}],"answer":"A"},
+{"id":5,"type":"single","question":"使用 Web3.js 调用会修改合约状态的函数，应使用的方法是？","options":[{"label":"A","text":"send()"},{"label":"B","text":"call()"},{"label":"C","text":"set()"},{"label":"D","text":"get()"}],"answer":"A"},
+{"id":6,"type":"single","question":"Truffle 部署合约使用的命令是？","options":[{"label":"A","text":"truffle build"},{"label":"B","text":"truffle migrate"},{"label":"C","text":"truffle test"},{"label":"D","text":"truffle deploy"}],"answer":"B"},
+{"id":7,"type":"truefalse","question":"事件参数中最多可以对 3 个参数添加 indexed 索引。","options":[],"answer":"正确"},
+{"id":8,"type":"single","question":"在 Solidity 中，合约中转账不推荐使用 transfer 的原因是？","options":[{"label":"A","text":"速度慢"},{"label":"B","text":"gas 不够"},{"label":"C","text":"接收方合约需额外 gas 消费，易失败"},{"label":"D","text":"不安全"}],"answer":"C"},
+{"id":9,"type":"fill","question":"Truffle 配置文件名为 填空1。","options":[],"answer":"truffle-config.js（或 truffle.js）"},
+{"id":10,"type":"fill","question":"部署合约的迁移脚本命名格式一般为 填空1_描述.js。","options":[],"answer":"数字序号（如 1, 2, 3）"},
+{"id":11,"type":"fill","question":"在迁移脚本中，使用 填空1 引入目标合约。","options":[],"answer":"artifacts.require"},
+{"id":12,"type":"single","question":"以下关于 Solidity 合约构造函数的说法正确的是？","options":[{"label":"A","text":"构造函数必须显式声明"},{"label":"B","text":"构造函数可以多次调用"},{"label":"C","text":"构造函数仅在合约部署时调用一次"},{"label":"D","text":"构造函数可以返回任意值"}],"answer":"C"},
+{"id":13,"type":"single","question":"msg.value 的类型为？","options":[{"label":"A","text":"uint"},{"label":"B","text":"address"},{"label":"C","text":"string"},{"label":"D","text":"bool"}],"answer":"A"},
+{"id":14,"type":"single","question":"JavaScript VM 部署和 Remix VM 部署合约时，从部署者扣除的 gas 超出 41000 wei，原因可能是？","options":[{"label":"A","text":"合约存储了状态变量"},{"label":"B","text":"合约名称太长"},{"label":"C","text":"编译版本太高"},{"label":"D","text":"没有原因"}],"answer":"A"},
+{"id":15,"type":"single","question":"以太坊中，访问列表（Access List）在 EIP-2930 中的主要作用是？","options":[{"label":"A","text":"降低某些场景的 gas 成本"},{"label":"B","text":"加快区块确认"},{"label":"C","text":"减少交易大小"},{"label":"D","text":"提高安全性"}],"answer":"A"},
+{"id":16,"type":"single","question":"以下不属于 Solidity 数据类型的是？","options":[{"label":"A","text":"address"},{"label":"B","text":"bytes32"},{"label":"C","text":"float"},{"label":"D","text":"mapping"}],"answer":"C"},
+{"id":17,"type":"single","question":"下面哪些情况会引起程序异常（revert）？","options":[{"label":"A","text":"除以0"},{"label":"B","text":"require 条件不满足"},{"label":"C","text":"数组越界"},{"label":"D","text":"以上都是"}],"answer":"D"},
+{"id":18,"type":"single","question":"Solidity 中，transfer 方法属于哪种类型的方法？","options":[{"label":"A","text":"address 类型"},{"label":"B","text":"uint 类型"},{"label":"C","text":"string 类型"},{"label":"D","text":"bool 类型"}],"answer":"A"},
+{"id":19,"type":"fill","question":"Truffle 开发框架中，部署脚本的存放目录为 填空1。","options":[],"answer":"migrations"},
+{"id":20,"type":"single","question":"区块链的出块时间（Block Time）在以太坊主网上大约是多少秒？","options":[{"label":"A","text":"1秒"},{"label":"B","text":"12秒"},{"label":"C","text":"60秒"},{"label":"D","text":"15秒"}],"answer":"B"},
+{"id":21,"type":"single","question":"在 Solidity 中，require 函数在条件不满足时会如何处理？","options":[{"label":"A","text":"继续执行"},{"label":"B","text":"抛出异常，回滚状态"},{"label":"C","text":"返回 false"},{"label":"D","text":"记录日志"}],"answer":"B"},
+{"id":22,"type":"single","question":"在 Solidity 中，mapping 类型的数据存储在区块链的哪个位置？","options":[{"label":"A","text":"内存（Memory）"},{"label":"B","text":"存储（Storage）"},{"label":"C","text":"堆栈（Stack）"},{"label":"D","text":"日志（Logs）"}],"answer":"B"},
+{"id":23,"type":"truefalse","question":"address(this).balance 获取的是当前合约的余额。","options":[],"answer":"正确"},
+{"id":24,"type":"fill","question":"Truffle 开发工具中，以太坊客户端由 填空1 工具提供。","options":[],"answer":"Ganache（或 ganache-cli）"},
+{"id":25,"type":"fill","question":"Web3.js 中，获取用户MetaMask钱包地址的方法为 填空1。","options":[],"answer":"eth_requestAccounts（或 ethereum.request({method:\"eth_requestAccounts\"})）"},
+{"id":26,"type":"truefalse","question":"transfer 函数是 address 类型的一个方法。","options":[],"answer":"正确"},
+{"id":27,"type":"truefalse","question":"address 类型不是一个 Solidity 中的数据类型。","options":[],"answer":"错误"},
+{"id":28,"type":"single","question":"Solidity 版本声明中，^0.8.0 符号 ^ 的含义是什么？","options":[{"label":"A","text":"精确匹配 0.8.0"},{"label":"B","text":"兼容 0.8.0 及以上，但不包括 0.9.0"},{"label":"C","text":"任何版本都可以"},{"label":"D","text":"仅限 0.8.x 版本"}],"answer":"B"},
+{"id":29,"type":"truefalse","question":"Truffle 中的合约抽象是通过 artifacts.require 引入的。","options":[],"answer":"正确"},
+{"id":30,"type":"single","question":"uint256 的数值范围是？","options":[{"label":"A","text":"0 到 2^128"},{"label":"B","text":"0 到 2^256-1"},{"label":"C","text":"-2^255 到 2^255-1"},{"label":"D","text":"0 到 2^64-1"}],"answer":"B"},
+{"id":31,"type":"single","question":"mapping 的键（key）不能是哪种数据类型？","options":[{"label":"A","text":"address"},{"label":"B","text":"uint"},{"label":"C","text":"mapping"},{"label":"D","text":"bytes32"}],"answer":"C"},
+{"id":32,"type":"single","question":"Truffle 配置文件中，定义网络配置的部分是？","options":[{"label":"A","text":"compilers"},{"label":"B","text":"networks"},{"label":"C","text":"contracts_directory"},{"label":"D","text":"mocha"}],"answer":"B"},
+{"id":33,"type":"single","question":"合约部署后，要调用合约的函数以获取返回数据，是通过什么方式？","options":[{"label":"A","text":"发起另一个交易"},{"label":"B","text":"发送一个调用消息（call）"},{"label":"C","text":"重新部署合约"},{"label":"D","text":"修改合约"}],"answer":"B"},
+{"id":34,"type":"fill","question":"目前的Solidity编译器主要有两种：solc 和 填空1。","options":[],"answer":"solc-js"},
+{"id":35,"type":"truefalse","question":"合约部署后，通过交易所调用的函数也不会产生交易费用。","options":[],"answer":"错误"},
+{"id":36,"type":"truefalse","question":"合约变量在内存中的修改不会影响状态，只有存储在存储中的状态会发生永久性变化。","options":[],"answer":"正确"},
+{"id":37,"type":"fill","question":"Truffle 测试的编写语言是JavaScript和 填空1。","options":[],"answer":"Solidity（或 TypeScript）"},
+{"id":38,"type":"single","question":" 修饰符在 Solidity 中用于控制函数可被哪些合约访问？","options":[{"label":"A","text":"public/private/internal/external"},{"label":"B","text":"view/pure"},{"label":"C","text":"payable"},{"label":"D","text":"virtual/override"}],"answer":"A"},
+{"id":39,"type":"single","question":"在 Web3.js 中，调用合约只读函数的正确方式是？","options":[{"label":"A","text":"使用 .send() 方法"},{"label":"B","text":"使用 .call() 方法"},{"label":"C","text":"使用 .transfer() 方法"},{"label":"D","text":"使用 .get() 方法"}],"answer":"B"},
+{"id":40,"type":"single","question":"一个合约内部，不可仅在以下哪种函数中使用 require 语句？","options":[{"label":"A","text":"view 函数"},{"label":"B","text":"pure 函数"},{"label":"C","text":"payable 函数"},{"label":"D","text":"都可以"}],"answer":"D"},
+{"id":41,"type":"fill","question":"合约经过编译后生成的二进制指令叫 填空1。","options":[],"answer":"字节码（Bytecode）"},
+{"id":42,"type":"single","question":"合约调用时，如果某个内部调用失败，则整个交易都会失败，这个过程是？","options":[{"label":"A","text":"回滚（Revert）"},{"label":"B","text":"确认（Confirm）"},{"label":"C","text":"提交（Submit）"},{"label":"D","text":"最终确定（Finalize）"}],"answer":"A"},
+{"id":43,"type":"single","question":"下列哪种存储方式，占用最小的状态存储空间且永久性存在？","options":[{"label":"A","text":"事件日志（Event Logs）"},{"label":"B","text":"存储变量（Storage Variables）"},{"label":"C","text":"内存变量（Memory Variables）"},{"label":"D","text":"调用数据（Call Data）"}],"answer":"A"},
+{"id":44,"type":"single","question":"在 Solidity 中，函数选择器是方法签名的 keccak256 哈希的前多少字节？","options":[{"label":"A","text":"前20字节"},{"label":"B","text":"前4字节"},{"label":"C","text":"全32字节"},{"label":"D","text":"前8字节"}],"answer":"B"},
+{"id":45,"type":"fill","question":"以太坊网络切换钱包时，使用 填空1 方法获取用户当前所选的网络ID。","options":[],"answer":"eth_chainId（或 ethereum.request({method:\"eth_chainId\"})）"},
+{"id":46,"type":"truefalse","question":"合约部署成功后，无法修改其存储变量。","options":[],"answer":"错误"},
+{"id":47,"type":"single","question":"账户抽象（ERC-4337）的主要改进是什么？","options":[{"label":"A","text":"用户可以使用任何代币支付 Gas 费用"},{"label":"B","text":"不需要私钥"},{"label":"C","text":"降低手续费"},{"label":"D","text":"加速交易执行"}],"answer":"A"},
+{"id":48,"type":"single","question":"EIP-1559 中，每笔交易烧毁的 Base Fee 的目的是什么？","options":[{"label":"A","text":"缩减 ETH 供应量"},{"label":"B","text":"烧毁所有手续费"},{"label":"C","text":"增加矿工奖励"},{"label":"D","text":"减少区块大小"}],"answer":"A"},
+{"id":49,"type":"fill","question":"Truffle 测试运行环境称为 填空1 沙箱环境。","options":[],"answer":"Truffle Test（或 Ganache）"},
+{"id":50,"type":"truefalse","question":"EIP-1559 交易中，只包含了 Base Fee 一种手续费。","options":[],"answer":"错误"},
+{"id":51,"type":"fill","question":"调用合约时，可以使用 填空1 来估算交易需要的Gas。","options":[],"answer":"estimateGas"},
+{"id":52,"type":"truefalse","question":"MetaMask 中的“激活”钱包，其实是通过 eth_requestAccounts 方法来完成的。","options":[],"answer":"正确"},
+{"id":53,"type":"single","question":"如果合约收到一笔转账，但 data 字段有数据，触发的是哪个函数？","options":[{"label":"A","text":"receive()"},{"label":"B","text":"fallback()"},{"label":"C","text":"deposit()"},{"label":"D","text":"transfer()"}],"answer":"B"},
+{"id":54,"type":"fill","question":"向地址转账时，普通 address 类型需要转为 填空1 类型才能调用 transfer 方法。","options":[],"answer":"payable（或 address payable）"},
+{"id":55,"type":"single","question":"使用 Web3.js 调用合约中 view 只读函数，应使用的方法是？","options":[{"label":"A","text":"send()"},{"label":"B","text":"set()"},{"label":"C","text":"call()"},{"label":"D","text":"get()"}],"answer":"C"}
+];
+
+// ============================================================
+// App State
+// ============================================================
+const STORAGE_KEY = 'quiz_state';
+let state = {
+  answers: {},     // { qId: 'correct'|'wrong' }
+  userAnswers: {}, // { qId: userInput }
+  currentIdx: 0,
+  filter: 'all',
+};
+let filteredIds = [];
+
+// Load saved state
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    state.answers = parsed.answers || {};
+    state.userAnswers = parsed.userAnswers || {};
+    state.filter = parsed.filter || 'all';
+  }
+} catch(e) {}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    answers: state.answers,
+    userAnswers: state.userAnswers,
+    filter: state.filter,
+  }));
+}
+
+function getWrongIds() {
+  return Object.entries(state.answers).filter(([k,v]) => v === 'wrong').map(([k]) => parseInt(k));
+}
+
+function applyFilter() {
+  const all = ALL_QUESTIONS.map(q => q.id);
+  if (state.filter === 'all') filteredIds = [...all];
+  else if (state.filter === 'wrong') filteredIds = getWrongIds();
+  else if (state.filter === 'single') filteredIds = ALL_QUESTIONS.filter(q => q.type === 'single').map(q => q.id);
+  else if (state.filter === 'truefalse') filteredIds = ALL_QUESTIONS.filter(q => q.type === 'truefalse').map(q => q.id);
+  else if (state.filter === 'fill') filteredIds = ALL_QUESTIONS.filter(q => q.type === 'fill').map(q => q.id);
+  // Clamp index
+  if (filteredIds.length === 0) state.currentIdx = 0;
+  else if (state.currentIdx >= filteredIds.length) state.currentIdx = filteredIds.length - 1;
+}
+
+function setFilter(f) {
+  state.filter = f;
+  state.currentIdx = 0;
+  applyFilter();
+  saveState();
+  render();
+}
+
+// ============================================================
+// Render
+// ============================================================
+function getQ(id) { return ALL_QUESTIONS.find(q => q.id === id); }
+
+function render() {
+  applyFilter();
+  document.getElementById('counter').textContent = filteredIds.length > 0
+    ? `${state.currentIdx + 1}/${filteredIds.length}`
+    : '0/0';
+  document.getElementById('wrongCount').textContent = getWrongIds().length;
+
+  // Tabs
+  document.querySelectorAll('.filter-tab').forEach(b => {
+    b.classList.toggle('active', b.textContent.startsWith(
+      state.filter === 'all' ? '全部' :
+      state.filter === 'wrong' ? '错题' :
+      state.filter === 'single' ? '单选' :
+      state.filter === 'truefalse' ? '判断' : '填空'
+    ));
+  });
+
+  // Progress
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = filteredIds.map((id, i) => {
+    let cls = '';
+    if (state.answers[id] === 'correct') cls = 'correct';
+    else if (state.answers[id] === 'wrong') cls = 'wrong';
+    if (i === state.currentIdx) cls += ' current';
+    return `<div class="progress-dot ${cls}" onclick="state.currentIdx=${i};render();" style="cursor:pointer;"></div>`;
+  }).join('');
+
+  if (filteredIds.length === 0) {
+    document.getElementById('questionCard').innerHTML = `
+      <div style="text-align:center;padding:40px 20px;">
+        <div style="font-size:3rem;margin-bottom:10px;">🎉</div>
+        <div style="font-weight:600;font-size:1.1rem;">${state.filter === 'wrong' ? '没有错题了！' : '该分类下没有题目'}</div>
+        <p style="color:var(--muted);margin-top:6px;">${state.filter === 'wrong' ? '全部答对，太棒了！' : ''}</p>
+        ${state.filter === 'wrong' ? '<button class="btn btn-blue" style="margin-top:12px;" onclick="setFilter(\'all\')">继续刷全部</button>' : ''}
+      </div>`;
+    document.getElementById('scoreCard').style.display = 'none';
+    return;
+  }
+
+  const qid = filteredIds[state.currentIdx];
+  const q = getQ(qid);
+  const userAns = state.userAnswers[qid];
+  const isAnswered = state.answers[qid] !== undefined;
+
+  let html = `<div class="q-header">
+    <span class="q-num">第${q.id}题</span>
+    <span class="q-type badge-${q.type==='single'?'blue':q.type==='truefalse'?'orange':'green'}">${
+      q.type==='single'?'单选':q.type==='truefalse'?'判断':'填空'}</span>
+  </div>`;
+
+  // Question text with fill blanks highlighted
+  let qText = q.question;
+  if (q.type === 'fill') {
+    qText = qText.replace(/填空(\d+)/g, '<span style="border-bottom:2px dashed var(--blue);color:var(--blue);font-weight:600;">______</span>');
+  }
+  html += `<div class="q-text">${qText}</div>`;
+
+  if (q.type === 'single') {
+    // Options
+    q.options.forEach(opt => {
+      let cls = 'option';
+      if (isAnswered) {
+        cls += ' disabled';
+        if (opt.label === q.answer) cls += ' correct';
+        else if (userAns === opt.label && userAns !== q.answer) cls += ' wrong';
+      } else if (userAns === opt.label) {
+        cls += ' selected';
+      }
+      html += `<button class="${cls}" onclick="answerSingle('${opt.label}')">${opt.label}. ${opt.text}</button>`;
+    });
+    if (isAnswered && userAns !== q.answer) {
+      html += `<div class="feedback wrong show">❌ 回答错误，正确答案是 <b>${q.answer}</b></div>`;
+    } else if (isAnswered && userAns === q.answer) {
+      html += `<div class="feedback correct show">✅ 回答正确！</div>`;
+    }
+
+  } else if (q.type === 'truefalse') {
+    html += `<button class="option${isAnswered && userAns==='正确' ? (q.answer==='正确'?' correct':' wrong') : ''}${isAnswered?' disabled':''}" onclick="answerTF('正确')">✅ 正确</button>`;
+    html += `<button class="option${isAnswered && userAns==='错误' ? (q.answer==='错误'?' correct':' wrong') : ''}${isAnswered?' disabled':''}" onclick="answerTF('错误')">❌ 错误</button>`;
+    if (isAnswered && userAns !== q.answer) {
+      html += `<div class="feedback wrong show">❌ 回答错误，正确答案是 <b>${q.answer}</b></div>`;
+    } else if (isAnswered && userAns === q.answer) {
+      html += `<div class="feedback correct show">✅ 回答正确！</div>`;
+    }
+
+  } else if (q.type === 'fill') {
+    let inputCls = 'fill-input';
+    if (isAnswered) {
+      inputCls += userAns === q.answer ? ' correct' : ' wrong';
+      // Normalize answer for display
+      const ans = q.answer.replace(/（或.*）/, '').trim();
+      if (userAns !== ans && !q.answer.includes(userAns)) {
+        inputCls += ' wrong';
+      }
+    }
+    html += `<input class="${inputCls}" id="fillInput" placeholder="输入你的答案..." value="${userAns||''}" ${isAnswered?'disabled':''} />`;
+    if (!isAnswered) {
+      html += `<button class="btn btn-blue" style="margin-top:10px;width:100%;" onclick="answerFill()">确认提交</button>`;
+    } else {
+      // Check if answer matches (includes partial match)
+      const ansText = q.answer;
+      const ua = (userAns||'').toLowerCase().trim();
+      const correctAns = ansText.toLowerCase();
+      const isCorrect = ua === correctAns || correctAns.includes(ua) || ua.includes(correctAns.substring(0, Math.max(3, correctAns.length-2)));
+      if (isCorrect) {
+        html += `<div class="feedback correct show">✅ 回答正确！答案：${q.answer}</div>`;
+      } else {
+        html += `<div class="feedback wrong show">❌ 你的答案：${userAns || '(空)'}<br>正确答案：<b>${q.answer}</b></div>`;
+      }
+    }
+  }
+
+  // Nav buttons
+  html += `<div class="btn-row">
+    <button class="btn btn-outline" onclick="prevQ()" ${state.currentIdx===0?'disabled':''}>⬅ 上一题</button>
+    <button class="btn btn-outline" onclick="nextQ()" ${state.currentIdx>=filteredIds.length-1?'disabled':''}>下一题 ➡</button>
+  </div>`;
+
+  if (filteredIds.length > 0 && state.currentIdx < filteredIds.length - 1 && isAnswered) {
+    html += `<button class="btn btn-blue" style="width:100%;margin-top:8px;" onclick="nextQ()">下一题</button>`;
+  }
+
+  document.getElementById('questionCard').innerHTML = html;
+
+  // Score summary
+  const total = Object.keys(state.answers).length;
+  const correct = Object.values(state.answers).filter(v => v === 'correct').length;
+  const wrong = total - correct;
+  const allDone = filteredIds.every(id => state.answers[id] !== undefined);
+  const scoreCard = document.getElementById('scoreCard');
+  if (allDone && total > 0) {
+    scoreCard.style.display = 'block';
+    scoreCard.innerHTML = `
+      <div style="font-size:2rem;">${correct/(total||1)*100 >= 80 ? '🎉' : '📚'}</div>
+      <div class="big" style="color:${correct/(total||1)*100 >= 80 ? 'var(--green)' : 'var(--orange)'}">${Math.round(correct/(total||1)*100)}分</div>
+      <div class="detail">正确 ${correct} / ${total} | 错误 ${wrong}</div>
+      <button class="btn btn-blue" style="margin-top:14px;" onclick="resetQuiz()">重新开始</button>
+      ${wrong > 0 ? `<button class="btn btn-outline" style="margin-top:8px;" onclick="setFilter('wrong')">只看错题 (${wrong})</button>` : ''}
+    `;
+  } else {
+    scoreCard.style.display = 'block';
+    scoreCard.innerHTML = `
+      <div class="detail">已答 ${total} 题 | 正确 ${correct} | 错误 ${wrong}</div>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="resetQuiz()">重置进度</button>
+    `;
+  }
+}
+
+function answerSingle(label) {
+  const qid = filteredIds[state.currentIdx];
+  const q = getQ(qid);
+  if (state.answers[qid] !== undefined) return; // already answered
+  state.userAnswers[qid] = label;
+  state.answers[qid] = label === q.answer ? 'correct' : 'wrong';
+  saveState();
+  render();
+}
+
+function answerTF(label) {
+  const qid = filteredIds[state.currentIdx];
+  const q = getQ(qid);
+  if (state.answers[qid] !== undefined) return;
+  state.userAnswers[qid] = label;
+  state.answers[qid] = label === q.answer ? 'correct' : 'wrong';
+  saveState();
+  render();
+}
+
+function answerFill() {
+  const qid = filteredIds[state.currentIdx];
+  if (state.answers[qid] !== undefined) return;
+  const userAns = document.getElementById('fillInput').value.trim();
+  if (!userAns) return;
+  const q = getQ(qid);
+
+  // Flexible match
+  const ua = userAns.toLowerCase().replace(/\s/g, '');
+  const ans = q.answer.toLowerCase().replace(/\s/g, '');
+  const isCorrect = ua === ans || ans.includes(ua) || ua.includes(ans.substring(0, Math.max(3, ans.length-2)));
+
+  state.userAnswers[qid] = userAns;
+  state.answers[qid] = isCorrect ? 'correct' : 'wrong';
+  saveState();
+  render();
+}
+
+function prevQ() {
+  if (state.currentIdx > 0) { state.currentIdx--; render(); window.scrollTo(0,0); }
+}
+function nextQ() {
+  if (state.currentIdx < filteredIds.length - 1) { state.currentIdx++; render(); window.scrollTo(0,0); }
+}
+
+function resetQuiz() {
+  state.answers = {};
+  state.userAnswers = {};
+  state.currentIdx = 0;
+  state.filter = 'all';
+  saveState();
+  render();
+}
+
+// Init
+applyFilter();
+render();
+</script>
+</body>
+</html>
